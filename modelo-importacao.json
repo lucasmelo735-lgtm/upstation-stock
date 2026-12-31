@@ -1,0 +1,21 @@
+[
+  {
+    "shop": "UP",
+    "code": "EXEMPLO-001",
+    "name": "Descrição da peça",
+    "category": "CI / DrMOS",
+    "spec": "",
+    "package": "",
+    "aliases": "",
+    "compat": "",
+    "condition": "Novo",
+    "unit": "un",
+    "location": "SEM-LOCAL",
+    "min": 0,
+    "counted": false,
+    "qty": 0,
+    "cost": null,
+    "supplier": "",
+    "notes": ""
+  }
+]
