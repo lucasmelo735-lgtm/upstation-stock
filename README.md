@@ -1,43 +1,38 @@
-# UPStation Stock v0.3.0
+# UPStation Stock v0.4.0
 
-Controle de componentes e insumos da assistência. Catálogo de miniaturas, pesquisa rápida e retirada direta, sem cesta. A base demonstrativa é fictícia e separada dos dados reais.
+Sistema interno de estoque da UPStation Games. Catálogo visual, retirada direta por técnico e OS, gaveteiros/caixas, saldos por localização. A versão online não utiliza dados demonstrativos nem base local.
 
-## Experimentar
+## Acessos
 
-Abra `index.html` ou sirva a pasta com `python3 -m http.server 8000`. A versão independente também pode ser gerada com `python3 build.py --standalone` (arquivo em `dist/`). O ambiente demonstrativo não requer login e não acessa dados reais.
+- Técnico: catálogo, retiradas com OS (ou uso interno justificado), devolução limitada à própria OS, próprio histórico.
+- Administrador: cadastro de componentes e fotos, contagem, entrada, perda, transferência, locais, funcionários, auditoria, importação e exportação.
+- O administrador gera um convite individual de uso único (7 dias), vinculado ao e-mail e nome do funcionário. O link secreto é enviado manualmente, por exemplo por WhatsApp direto. O funcionário abre o link e escolhe a senha. A Edge Function cria a conta somente ao validar o convite, e uma trigger consome o convite e vincula a conta na mesma transação. Não há cadastro público. A posse do convite é a prova de autorização; **não é uma verificação independente do e-mail**. Não encaminhe o convite a terceiros. Não há envio automático de e-mails e a recuperação de senha esquecida exige administração; a senha pode ser alterada na área Conta enquanto autenticado.
+- O primeiro administrador é convidado pelo responsável pela implantação, usando o procedimento a seguir. Nunca inclua e-mail real, senha ou token no GitHub.
 
-## Operação
+## Banco de dados
 
-1. Pesquise nome, part number, categoria, compatibilidade ou gaveta.
-2. Clique em qualquer ponto da ficha. A janela mostra miniatura, saldo e endereço da gaveta no segundo andar, com destaque no mapa do organizador.
-3. Ajuste a quantidade com +/− ou digitando. Informe a OS; para uso interno sem OS, informe o motivo.
-4. Confirme. O saldo baixa e o técnico responsável é identificado pela conta autenticada, não por uma seleção manual.
-5. Consulte o histórico. Uma devolução deve ser vinculada à OS e limitada à quantidade anteriormente retirada pelo mesmo técnico.
+Projeto Supabase dedicado, com tabelas no esquema privado `stock_private`, RLS habilitada, sem permissões diretas à aplicação. A API pública `stock_api` usa wrapper invoker que chama a rotina privada com validação de identidade, usuário ativo e papel em todas as chamadas. A API de convites só é executável pela credencial de servidor da Edge Function; o frontend utiliza exclusivamente a chave publishable. Operações têm identificador idempotente, bloqueio por componente e transação de saldo/histórico. A auditoria diferencia web, convite, manutenção pelo ChatGPT e SQL direto.
 
-O administrador pode cadastrar itens, fazer contagem, entrada, perda, transferência, ajustar devolução, gerar etiquetas e administrar acessos e gavetas. O layout Fasterr possui 38 posições (32 pequenas, 4 médias e 2 grandes); outros formatos podem usar numeração genérica. Confirme as posições físicas antes de etiquetar. O estoque de cada loja é separado.
+Para um projeto novo, executar as migrações em `supabase/migrations` em ordem (uma vez cada). Não aplicar as migrações antigas v0.3 a este esquema. Deploy da Edge Function `stock-register` sem verificação de JWT no gateway: a função autentica o convite secreto, de alta entropia, e usa a credencial administrativa apenas no servidor. O host de Pages é o único origin permitido no CORS. No painel Authentication > Sign In / Providers, desligue Allow new users to sign up. A API administrativa de convites continua funcionando. O gatilho vincula somente convites válidos; contas Auth sem vínculo não podem acessar nenhum dado do estoque, mesmo se a inscrição pública estiver habilitada no painel. O procedimento de recuperação (SMTP ou fluxo próprio) fica para versão posterior.
 
-As miniaturas iniciais são ilustrativas por categoria, não fotos de part numbers. Fotos específicas podem ser cadastradas pelo administrador. A contagem inicial pode usar os modelos CSV/JSON incluídos; nenhum estoque real foi publicado.
+### Primeiro administrador / manutenção
+Executar via SQL Editor ou conexão autorizada do ChatGPT com o projeto, substituindo o e-mail e nome pelos dados reais. O retorno contém o token privado; comunicar apenas ao destinatário, nunca enviar para o repositório.
+```sql
+select stock_private.agent(jsonb_build_object(
+ 'kind','invite','op',gen_random_uuid(),
+ 'email','admin@example.invalid','name','Administrador','role','admin'
+));
+```
+Montar o link: URL do programa + `#convite=` + token. Não use conta genérica compartilhada. Para editar o estoque pelo ChatGPT, use `stock_private.agent` com as mesmas operações da aplicação, não edite saldos diretamente. Exemplo de leitura: `select stock_private.agent('{"kind":"snapshot"}'::jsonb);`.
 
-## Configuração online
+## Organização
 
-1. Crie um projeto dedicado no Supabase. No SQL Editor execute em ordem `supabase/001_stock.sql`, `supabase/003_catalogo_e_retiradas.sql` e `supabase/004_login_individual_e_gavetas.sql` (somente as migrações ainda não executadas). O arquivo 002 é apenas um exemplo de bootstrap, não uma migração.
-2. Em Authentication, desative inscrições públicas e crie/convide os usuários individualmente. Execute a instrução em `002_bootstrap.example.sql` com o UUID da sua conta administrativa. Após o bootstrap, o administrador pode autorizar outros usuários existentes por e-mail, por loja.
-3. Preencha a URL do projeto e a chave pública publishable/anon em `src/config.js`. Nunca publique secret/service_role, senhas, arquivos de inventário, OS ou chaves de administração. Pode testar uma conexão sem alterar a configuração pública pelo programa.
-4. No GitHub, habilite Settings > Pages > Deploy from a branch > main > /(root). O index já está pronto para hospedagem estática. Quando a configuração pública estiver preenchida, o catálogo real exige login individual.
-5. Valide os acessos (especialmente técnicos inativos, clientes anônimos e separação por loja) e duas retiradas concorrentes antes da primeira contagem real. Ative backups adequados.
+Gaveteiros G01, G02...; gavetas G01-001...; caixas C01...; todos cadastrados pelo administrador. Fasterr 38 é representação esquemática 32+4+2, confirme disposição física antes de etiquetar. O cadastro de peça tem part number, nome, categoria, condição, unidade, mínimo, compatibilidade, especificações, equivalentes e foto opcional. Um componente pode estar em vários locais. Um saldo desconhecido é distinto de zero; faça contagem inicial por localização antes de movimentar. A foto genérica por categoria é ilustrativa.
 
-A sessão é autenticada via Supabase. O RPC valida permissões, saldo, identidade da conta, OS e idempotência no servidor. As movimentações e informações privadas não pertencem ao GitHub. O modo local é apenas para testes ou uso isolado; não é um estoque compartilhado. A migração SQL foi preparada, mas precisa de validação com um projeto real antes da operação.
+## Implantação
+
+GitHub Pages: branch main, /(root). O site contém apenas o código, imagens ilustrativas, logo da UPStation e chave pública. O arquivo `src/config.js` aponta para o projeto dedicado. Não publique exportações nem credenciais secretas. A API de cadastro usa o domínio configurado na Edge Function. A publicação é estática, sem processo de compilação.
 
 ## Testes
 
-```bash
-python3 build.py
-node tests/core.test.js
-node tests/basket.test.js
-node tests/direct.test.js
-node tests/ui-smoke.test.js
-# Com Playwright e Chromium instalados:
-node tests/browser.test.js
-```
-
-O teste de cesta é mantido somente para compatibilidade do núcleo legado; não há cesta na interface v0.3. Os testes do núcleo e DOM simulado foram executados. Validação de navegador real e integração Supabase ficam pendentes caso o ambiente não disponha desses serviços.
+`node tests/ui.test.js` verifica funções de busca, saldo, mapa, campos e escaping em DOM simulado. `tests/database.rollback.sql` executa fixtures fictícias e rollback no Supabase. Testar da conta real de administrador antes do inventário definitivo. A exportação JSON inclui dados privados e não é restauração automática; manter backups seguros fora do GitHub. Não há backup agendado, recuperação automática de senha, QR Code ou sincronização em tempo real (atualize o catálogo; as baixas em paralelo são validadas pelo servidor).

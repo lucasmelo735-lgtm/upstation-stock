@@ -1,3 +1,1 @@
-// Public configuration only. Fill these two values after creating the Supabase project.
-// Never place an admin/service_role/secret key or any user password in this file.
-globalThis.UPSTATION_CONFIG = Object.freeze({url:"",key:""});
+globalThis.STOCK_CONFIG = Object.freeze({"url":"https://jawivwwiyxjpwxynpskl.supabase.co","key":"sb_publishable_xqNI4RYesb6nU_7opfReFw_V0mBTpNR","site":"https://lucasmelo735-lgtm.github.io/upstation-stock/"});

@@ -1,8 +1,0 @@
--- Run only after 001, 003 and 004.
--- In Supabase Authentication > Users create/invite each user.
--- Disable public sign-ups. Never put passwords or secret keys in GitHub.
--- Replace the sample UUID with your existing administrator's real UUID.
--- insert into stock_private.memberships(user_id,shop,role,display_name) values
--- ('00000000-0000-0000-0000-000000000000','UP','admin','Administrador'),
--- ('00000000-0000-0000-0000-000000000000','WI','admin','Administrador');
--- Then sign in as admin and authorize additional existing users in Equipe.
