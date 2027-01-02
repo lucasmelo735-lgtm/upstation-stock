@@ -1,3 +1,4 @@
+(()=>{
 'use strict';
 const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),norm=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(),fmt=v=>Number(v).toLocaleString('pt-BR',{maximumFractionDigits:3}),uid=()=>crypto.randomUUID();
 const cats=['Circuitos integrados','MOSFETs','Capacitores','Resistores','Diodos','Indutores','Conectores','Fusíveis','Cristais','Memórias / BGA','Insumos','Peça mecânica','Coolers','Fontes','Cabos','Dissipadores','Placas','Outros'],units=['un','g','ml','m','rolo'],conditions=['Novo','Usado','Retirado de sucata','Misto'];
@@ -97,3 +98,5 @@ document.addEventListener('click',e=>{let el=e.target.closest('[data-do]');if(el
 $('#modal').addEventListener('cancel',e=>{if(loading)e.preventDefault()});
 setInterval(async()=>{if(me&&!loading){try{await API.rpc({kind:'me'})}catch(e){if(e.status===403||e.status===401){API.clear();loginScreen('Seu acesso não está mais disponível.')}}}},60000);
 (async()=>{let token=new URLSearchParams(location.hash.slice(1)).get('convite');if(token){await registerScreen(token);return}if(API.hasSession()){try{await start();return}catch(e){API.clear();loginScreen(e.message);return}}loginScreen()})();
+
+})();
